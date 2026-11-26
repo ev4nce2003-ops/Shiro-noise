@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1678b9">
+  <title>Shiro Noise — community board</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230c69a8'/%3E%3Cpath d='M5 17 Q11 7 16 17 T27 17' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="desktop">
+    <div class="desktop-icons">
+      <button class="desktop-icon" data-view="boards"><span class="icon-folder"></span><span>My Forums</span></button>
+      <button class="desktop-icon" data-view="members"><span class="icon-users"></span><span>Members</span></button>
+      <button class="desktop-icon" data-view="about"><span class="icon-info"></span><span>Read me</span></button>
+      <div class="desktop-note">SHIRO NOISE<br><small>community board<br>est. 2001</small></div>
+    </div>
+
+    <main class="window" id="main-window">
+      <div class="titlebar">
+        <div class="titlebar-title"><span class="mini-logo">∿</span><span id="window-title">Shiro Noise — My Forums</span></div>
+        <div class="window-controls"><button aria-label="Minimize">_</button><button aria-label="Maximize">□</button><button aria-label="Close">×</button></div>
+      </div>
+      <div class="menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
+      <div class="toolbar">
+        <button id="back-button" class="tool-button" disabled><b>←</b> Back</button>
+        <button id="home-button" class="tool-button"><b>⌂</b> Home</button>
+        <div class="address-wrap"><span>Address</span><div class="address-field"><span class="address-lock">◈</span><span id="address-label">http://shironoise.net/community/</span><span class="address-go">Go</span></div></div>
+      </div>
+      <div class="browser-body">
+        <aside class="sidebar">
+          <div class="side-heading"><span>✧</span> Community</div>
+          <button class="side-link active" data-view="boards"><span>▤</span> Forum index</button>
+          <button class="side-link" data-view="members"><span>♙</span> Member list</button>
+          <button class="side-link" data-view="search"><span>⌕</span> Search archive</button>
+          <div class="side-separator"></div>
+          <div class="side-heading"><span>✧</span> Personal</div>
+          <button class="side-link" data-view="profile"><span>☺</span> My profile</button>
+          <button class="side-link" data-view="inbox"><span>✉</span> Messages <span class="tiny-count">0</span></button>
+          <div class="side-card">
+            <div class="side-card-title">Board status</div>
+            <div class="status-line"><i class="status-dot"></i> Archive online</div>
+            <div class="status-line">Members: <b>248</b></div>
+            <div class="status-line">Latest post: <b>May 28, 2003</b></div>
+          </div>
+          <div class="side-watermark">a little place<br>to leave a trace</div>
+        </aside>
+        <section class="content" id="content" aria-live="polite"></section>
+      </div>
+      <div class="statusbar"><span id="status-text">Done</span><span class="status-right">◈ Internet zone <b>●</b></span></div>
+    </main>
+
+    <div class="recycle"><span>♻</span> Recycle Bin</div>
+    <div class="taskbar">
+      <button class="start-button"><span class="start-orb">✿</span> start</button>
+      <div class="task-divider"></div>
+      <button class="task-item active-task">∿ Shiro Noise</button>
+      <div class="task-spacer"></div>
+      <div class="tray"><span class="tray-signal">◖</span><span id="clock">12:00 PM</span></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</body>
+</html>
