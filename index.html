@@ -4,63 +4,80 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1678b9">
-  <title>Shiro Noise — community board</title>
+  <meta name="description" content="Shiro Noise — an independent community board, archived in May 2003.">
+  <title>Shiro Noise — Community Board</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230c69a8'/%3E%3Cpath d='M5 17 Q11 7 16 17 T27 17' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
 </head>
 <body>
   <div class="desktop">
-    <div class="desktop-icons">
-      <button class="desktop-icon" data-view="boards"><span class="icon-folder"></span><span>My Forums</span></button>
-      <button class="desktop-icon" data-view="members"><span class="icon-users"></span><span>Members</span></button>
-      <button class="desktop-icon" data-view="about"><span class="icon-info"></span><span>Read me</span></button>
-      <div class="desktop-note">SHIRO NOISE<br><small>community board<br>est. 2001</small></div>
+    <div class="desktop-shortcuts" aria-label="Desktop shortcuts">
+      <button class="desktop-icon" data-view="boards" title="Open forum index"><span class="icon-folder" aria-hidden="true"></span><span>My Forums</span></button>
+      <button class="desktop-icon" data-view="members" title="Open member list"><span class="icon-users" aria-hidden="true"></span><span>Members</span></button>
+      <button class="desktop-icon" data-view="about" title="About Shiro Noise"><span class="icon-info" aria-hidden="true"></span><span>Read me</span></button>
+      <div class="desktop-note">SHIRO NOISE<small>community board<br>est. 2001</small></div>
     </div>
 
     <main class="window" id="main-window">
       <div class="titlebar">
-        <div class="titlebar-title"><span class="mini-logo">∿</span><span id="window-title">Shiro Noise — My Forums</span></div>
-        <div class="window-controls"><button aria-label="Minimize">_</button><button aria-label="Maximize">□</button><button aria-label="Close">×</button></div>
+        <div class="titlebar-title"><span class="mini-logo" aria-hidden="true">∿</span><span id="window-title">Shiro Noise — Community Board</span></div>
+        <div class="window-controls" aria-label="Window controls">
+          <button data-action="minimize" aria-label="Minimize window" title="Minimize">_</button>
+          <button data-action="maximize" aria-label="Maximize or restore window" title="Maximize / Restore">□</button>
+          <button data-action="close" aria-label="Close window" title="Close">×</button>
+        </div>
       </div>
-      <div class="menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
+      <div class="menubar" aria-label="Browser menu"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
       <div class="toolbar">
-        <button id="back-button" class="tool-button" disabled><b>←</b> Back</button>
-        <button id="home-button" class="tool-button"><b>⌂</b> Home</button>
-        <div class="address-wrap"><span>Address</span><div class="address-field"><span class="address-lock">◈</span><span id="address-label">http://shironoise.net/community/</span><span class="address-go">Go</span></div></div>
+        <button id="back-button" class="tool-button" data-action="back" disabled><span class="tool-symbol">←</span><span>Back</span></button>
+        <button id="home-button" class="tool-button" data-action="home"><span class="tool-symbol">⌂</span><span>Home</span></button>
+        <div class="address-wrap"><span class="address-caption">Address</span><div class="address-field"><span class="address-lock" aria-hidden="true">◈</span><span id="address-label">http://shironoise.net/community/</span></div></div>
       </div>
       <div class="browser-body">
         <aside class="sidebar">
-          <div class="side-heading"><span>✧</span> Community</div>
-          <button class="side-link active" data-view="boards"><span>▤</span> Forum index</button>
-          <button class="side-link" data-view="members"><span>♙</span> Member list</button>
-          <button class="side-link" data-view="search"><span>⌕</span> Search archive</button>
-          <div class="side-separator"></div>
-          <div class="side-heading"><span>✧</span> Personal</div>
-          <button class="side-link" data-view="profile"><span>☺</span> My profile</button>
-          <button class="side-link" data-view="inbox"><span>✉</span> Messages <span class="tiny-count">0</span></button>
+          <div class="side-group">
+            <div class="side-heading"><span aria-hidden="true">✧</span> Community</div>
+            <button class="side-link active" data-view="boards" title="Forum index" aria-label="Forum index"><span aria-hidden="true">▤</span><span class="nav-label">Forum index</span></button>
+            <button class="side-link" data-view="members" title="Member list" aria-label="Member list"><span aria-hidden="true">♙</span><span class="nav-label">Member list</span></button>
+            <button class="side-link" data-view="search" title="Search archive" aria-label="Search archive"><span aria-hidden="true">⌕</span><span class="nav-label">Search archive</span></button>
+          </div>
+          <div class="side-group">
+            <div class="side-heading"><span aria-hidden="true">✧</span> Visitor</div>
+            <button class="side-link" data-view="profile" title="Guest profile" aria-label="Guest profile"><span aria-hidden="true">☺</span><span class="nav-label">Guest profile</span></button>
+            <button class="side-link" data-view="inbox" title="Private messages" aria-label="Private messages"><span aria-hidden="true">✉</span><span class="nav-label">Private messages</span></button>
+          </div>
           <div class="side-card">
             <div class="side-card-title">Board status</div>
             <div class="status-line"><i class="status-dot"></i> Archive online</div>
             <div class="status-line">Members: <b>248</b></div>
             <div class="status-line">Latest post: <b>May 28, 2003</b></div>
           </div>
+          <div class="visitor-status"><span class="visitor-dot"></span><span>Browsing as <b>Guest</b></span></div>
           <div class="side-watermark">a little place<br>to leave a trace</div>
         </aside>
-        <section class="content" id="content" aria-live="polite"></section>
+        <section class="content" id="content" aria-live="polite" tabindex="-1"></section>
       </div>
-      <div class="statusbar"><span id="status-text">Done</span><span class="status-right">◈ Internet zone <b>●</b></span></div>
+      <div class="statusbar"><span id="status-text">Ready</span><span class="status-right"><span class="status-guest">Guest session</span><span>◈ Internet zone <b>●</b></span></span></div>
     </main>
 
-    <div class="recycle"><span>♻</span> Recycle Bin</div>
+    <div class="recycle" aria-hidden="true"><span>♻</span> Recycle Bin</div>
+    <div class="start-menu" id="start-menu" hidden>
+      <div class="start-menu-title"><span class="start-orb">✿</span><span>Shiro Noise</span></div>
+      <button data-view="boards">▤ <span>Forum index</span></button>
+      <button data-view="members">♙ <span>Member list</span></button>
+      <button data-view="search">⌕ <span>Search archive</span></button>
+      <button data-view="about">ℹ <span>About this board</span></button>
+      <div class="start-menu-footer">Guest access · May 2003 archive</div>
+    </div>
     <div class="taskbar">
-      <button class="start-button"><span class="start-orb">✿</span> start</button>
+      <button class="start-button" data-action="start-menu"><span class="start-orb">✿</span> start</button>
       <div class="task-divider"></div>
-      <button class="task-item active-task">∿ Shiro Noise</button>
+      <button class="task-item active-task" data-action="restore">∿ Shiro Noise</button>
       <div class="task-spacer"></div>
-      <div class="tray"><span class="tray-signal">◖</span><span id="clock">12:00 PM</span></div>
+      <div class="tray"><span class="tray-signal" aria-hidden="true">◖</span><span id="clock">10:42 AM</span></div>
     </div>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -105,13 +105,15 @@ const threads = [
     ["K.Mercer03","May 28, 2003","Bought a place to store some equipment. There was a small case with it, just a pen drive and a label I don't recognise. I plugged it in before I thought better of it. I'm going to be away for a bit. If I don't answer, don't come looking at the warehouse."],
     ["Thorne80","May 28, 2003","Kevin, what warehouse? You said you were only picking up the keys. Call me when you see this."]
   ]}
-];
+];users.Guest = {rank:"Visitor",posts:0,avatar:"G",joined:"Not registered",bio:"You are browsing the public archive without an account."};
 
 const content = document.getElementById("content");
 const title = document.getElementById("window-title");
 const address = document.getElementById("address-label");
 const statusText = document.getElementById("status-text");
 const backButton = document.getElementById("back-button");
+const mainWindow = document.getElementById("main-window");
+const startMenu = document.getElementById("start-menu");
 let currentView = "boards";
 let currentBoard = null;
 let currentThread = null;
@@ -119,165 +121,237 @@ let currentMember = null;
 let historyStack = [];
 let localReplies = {};
 try { localReplies = JSON.parse(localStorage.getItem("sn_replies") || "{}"); } catch { localReplies = {}; }
+users.Guest.posts = Object.values(localReplies).reduce((total, replies) => total + (Array.isArray(replies) ? replies.length : 0), 0);
 let toastTimer;
 
-function toast(message){
-  const el=document.getElementById("toast");
-  el.textContent=message;el.classList.add("show");
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600);
+function toast(message) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
-function setStatus(message){statusText.textContent=message;}
-function navigate(view,data=null,push=true){
-  if(push) historyStack.push({view:currentView,board:currentBoard,thread:currentThread,member:currentMember});
-  currentView=view;
-  if(view==="board") currentBoard=data;
-  if(view==="thread") currentThread=data;
-  if(view==="member") currentMember=data;
+function setStatus(message) { statusText.textContent = message; }
+function navigate(view, data = null, push = true) {
+  const allowed = ["boards", "board", "thread", "members", "member", "search", "profile", "inbox", "about"];
+  if (!allowed.includes(view)) return;
+  if (push) historyStack.push({view:currentView, board:currentBoard, thread:currentThread, member:currentMember});
+  currentView = view;
+  if (view === "board") currentBoard = data;
+  if (view === "thread") currentThread = data;
+  if (view === "member") currentMember = data;
+  startMenu.hidden = true;
+  mainWindow.classList.remove("is-minimized", "is-closed");
   render();
-  content.scrollTop=0;
-  backButton.disabled=historyStack.length===0;
+  content.scrollTop = 0;
+  content.focus({preventScroll:true});
+  backButton.disabled = historyStack.length === 0;
 }
-function goBack(){
-  const previous=historyStack.pop();
-  if(!previous)return;
-  currentView=previous.view;currentBoard=previous.board;currentThread=previous.thread;currentMember=previous.member;
-  render();backButton.disabled=historyStack.length===0;
+function goBack() {
+  const previous = historyStack.pop();
+  if (!previous) return;
+  currentView = previous.view;
+  currentBoard = previous.board;
+  currentThread = previous.thread;
+  currentMember = previous.member;
+  render();
+  content.scrollTop = 0;
+  backButton.disabled = historyStack.length === 0;
 }
-function header(kicker,heading,desc=""){
-  return `<div class="page-kicker">${kicker}</div><h1>${heading}</h1>${desc?`<p class="lead">${desc}</p>`:""}`;
+function header(kicker, heading, desc = "") {
+  return `<div class="page-kicker">${escapeHtml(kicker)}</div><h1>${escapeHtml(heading)}</h1>${desc ? `<p class="lead">${escapeHtml(desc)}</p>` : ""}`;
 }
-function boardById(id){return boards.find(b=>b.id===id);}
-function userCard(name){
-  const u=users[name]||{rank:"Unknown",posts:0,avatar:"?",joined:"Unknown",bio:""};
-  return `<div class="member-card" data-member="${escapeAttr(name)}"><div class="avatar">${escapeHtml(u.avatar)}</div><div class="member-info"><b>${escapeHtml(name)}</b><span>${escapeHtml(u.rank)} · ${u.posts} posts</span></div></div>`;
+function boardById(id) { return boards.find(b => b.id === id); }
+function userCard(name) {
+  const u = users[name] || {rank:"Unknown",posts:0,avatar:"?"};
+  return `<button class="member-card" data-member="${escapeAttr(name)}"><span class="avatar">${escapeHtml(u.avatar)}</span><span class="member-info"><b>${escapeHtml(name)}</b><span>${escapeHtml(u.rank)} · ${u.posts} posts</span></span></button>`;
 }
-function renderBoards(){
-  const recent=[...threads].sort((a,b)=>Date.parse(b.posts[b.posts.length-1][1]+" 2003")-Date.parse(a.posts[a.posts.length-1][1]+" 2003")).slice(0,5);
-  content.innerHTML=header("Welcome back","Shiro Noise","An independent message board for small conversations, strange sounds and things worth keeping.")+
-  `<div class="welcome-panel"><div class="page-kicker">Community bulletin · May 2003</div><h2 style="margin:0;color:#246f99">A little place to leave a trace.</h2><p>The board is still here. Some old attachments may be missing, but the conversations remain. Please keep the archive readable for everyone.</p></div>
+function renderBoards() {
+  const recent = [...threads].sort((a,b) => Date.parse(b.posts[b.posts.length-1][1]) - Date.parse(a.posts[a.posts.length-1][1])).slice(0,5);
+  content.innerHTML = header("Welcome", "Shiro Noise", "An independent message board for small conversations, strange sounds and things worth keeping.") +
+  `<div class="welcome-panel"><div class="page-kicker">Community bulletin · May 2003</div><h2>A little place to leave a trace.</h2><p>The board is still here. Some old attachments may be missing, but the conversations remain. Please keep the archive readable for everyone.</p></div>
   <div class="panel-heading"><h2>Forum index</h2><span class="small-link">5 boards · 248 members</span></div>
-  <table class="board-table"><thead><tr><th colspan="2">Board</th><th class="num">Topics</th><th class="num">Posts</th><th>Last post</th></tr></thead><tbody>
-  ${boards.map(b=>`<tr><td class="board-icon">${b.icon}</td><td><div class="board-name" data-board="${b.id}">${b.name}</div><div class="board-desc">${b.desc}</div></td><td class="num">${b.threads}</td><td class="num">${b.posts}</td><td class="last-post">${b.last}<br><b>by ${b.author}</b></td></tr>`).join("")}
-  </tbody></table>
+  <div class="table-wrap"><table class="board-table"><thead><tr><th colspan="2">Board</th><th class="num">Topics</th><th class="num">Posts</th><th>Last post</th></tr></thead><tbody>
+  ${boards.map(b => `<tr><td class="board-icon">${escapeHtml(b.icon)}</td><td><div class="board-name" data-board="${b.id}">${escapeHtml(b.name)}</div><div class="board-desc">${escapeHtml(b.desc)}</div></td><td class="num">${b.threads}</td><td class="num">${b.posts}</td><td class="last-post">${escapeHtml(b.last)}<br><b>by ${escapeHtml(b.author)}</b></td></tr>`).join("")}
+  </tbody></table></div>
   <div class="panel-heading"><h2>Recent discussions</h2><button class="small-link" data-view="search">Search all topics →</button></div>
   <div class="thread-list">${recent.map(threadRow).join("")}</div>
   <div class="footer-line"><span>Shiro Noise community board © 2001–2003</span><span>Best viewed at 1024 × 768</span></div>`;
 }
-function threadRow(t){
-  const last=t.posts[t.posts.length-1];
-  return `<div class="thread-row"><div class="thread-symbol">▤</div><div><div class="thread-title" data-thread="${t.id}">${escapeHtml(t.title)}</div><div class="thread-meta">Started by ${escapeHtml(t.author)} · ${escapeHtml(t.date)}</div></div><div class="thread-stat">${t.posts.length-1} replies<br>${t.views} views</div><div class="thread-last">Last post<br>${escapeHtml(last[1])}<br>by ${escapeHtml(last[0])}</div></div>`;
+function threadRow(t) {
+  const last = t.posts[t.posts.length-1];
+  return `<div class="thread-row"><div class="thread-symbol" aria-hidden="true">▤</div><div><div class="thread-title" data-thread="${t.id}">${escapeHtml(t.title)}</div><div class="thread-meta">Started by ${escapeHtml(t.author)} · ${escapeHtml(t.date)}</div></div><div class="thread-stat">${t.posts.length-1} replies<br>${t.views} views</div><div class="thread-last">Last post<br>${escapeHtml(last[1])}<br>by ${escapeHtml(last[0])}</div></div>`;
 }
-function renderBoard(){
-  const b=boardById(currentBoard);
-  if(!b){navigate("boards",null,false);return;}
-  const list=threads.filter(t=>t.board===currentBoard).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
-  content.innerHTML=`<div class="crumbs"><button data-view="boards">Forum index</button> › ${b.name}</div>`+header("Board",b.name,b.desc)+
+function renderBoard() {
+  const board = boardById(currentBoard);
+  if (!board) { navigate("boards", null, false); return; }
+  const list = threads.filter(t => t.board === currentBoard).sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
+  content.innerHTML = `<div class="crumbs"><button data-view="boards">Forum index</button> › ${escapeHtml(board.name)}</div>` + header("Board", board.name, board.desc) +
   `<div class="panel-heading"><h2>Topics in this board</h2><span class="small-link">${list.length} discussions</span></div><div class="thread-list">${list.map(threadRow).join("")}</div>
   <div class="notice">This is an archived community snapshot. New public topics are currently disabled.</div>`;
 }
-function renderThread(){
-  const t=threads.find(x=>x.id===currentThread);
-  if(!t){navigate("boards",null,false);return;}
-  const b=boardById(t.board);
-  const replies=localReplies[t.id]||[];
-  const posts=[...t.posts,...replies];
-  content.innerHTML=`<div class="crumbs"><button data-view="boards">Forum index</button> › <button data-board="${b.id}">${b.name}</button> › Topic</div>
-  <div class="thread-header"><div class="page-kicker">${b.name} · archived discussion</div><h1>${escapeHtml(t.title)}</h1><div class="thread-meta">Started by ${escapeHtml(t.author)} · ${escapeHtml(t.date)} · ${posts.length} posts</div></div>
-  ${posts.map((p,i)=>renderPost(p,i)).join("")}
-  <div class="reply-box"><b style="color:#337b9f">Quick reply</b><div class="lead" style="margin:4px 0 0;font-size:11px">Your reply is saved only in this browser.</div><textarea id="reply-text" placeholder="Write a reply..."></textarea><div style="display:flex;justify-content:flex-end"><button class="xp-button" id="send-reply" data-id="${t.id}">Post reply</button></div></div>`;
+function renderThread() {
+  const thread = threads.find(x => x.id === currentThread);
+  if (!thread) { navigate("boards", null, false); return; }
+  const board = boardById(thread.board);
+  const replies = localReplies[thread.id] || [];
+  const posts = [...thread.posts, ...replies];
+  content.innerHTML = `<div class="crumbs"><button data-view="boards">Forum index</button> › <button data-board="${board.id}">${escapeHtml(board.name)}</button> › Topic</div>
+  <div class="thread-header"><div class="page-kicker">${escapeHtml(board.name)} · archived discussion</div><h1>${escapeHtml(thread.title)}</h1><div class="thread-meta">Started by ${escapeHtml(thread.author)} · ${escapeHtml(thread.date)} · ${posts.length} posts</div></div>
+  ${posts.map((post,index) => renderPost(post,index)).join("")}
+  <div class="reply-box"><b style="color:#337b9f">Quick reply · Guest</b><div class="lead" style="margin:4px 0 0;font-size:11px">Your reply is saved only in this browser and appears as Guest.</div><textarea id="reply-text" placeholder="Write a reply..." aria-label="Write a reply"></textarea><div style="display:flex;justify-content:flex-end"><button class="xp-button" id="send-reply" data-id="${thread.id}">Post reply</button></div></div>`;
 }
-function renderPost(p,i){
-  const [name,date,body]=p;const u=users[name]||{rank:"Guest",posts:0,avatar:"?"};
-  return `<article class="post"><div class="post-user"><div class="avatar">${escapeHtml(u.avatar)}</div><div><div class="username" data-member="${escapeAttr(name)}">${escapeHtml(name)}</div><div class="user-rank">${escapeHtml(u.rank)}</div><div class="user-posts">${u.posts} posts</div></div></div><div class="post-content"><div class="post-top"><span>#${String(i+1).padStart(3,"0")}</span><span>${escapeHtml(date)}</span></div><div class="post-body">${escapeHtml(body)}</div>${name==="Moth_17"?`<div class="signature">— sent from somewhere quiet</div>`:""}<div class="post-actions"><button class="xp-button" data-quote="${escapeAttr(name)}">Quote</button><button class="xp-button" data-copy="${escapeAttr(body)}">Copy text</button></div></div></article>`;
+function renderPost(post,index) {
+  const [name,date,body] = post;
+  const user = users[name] || {rank:"Guest",posts:0,avatar:"?"};
+  return `<article class="post"><div class="post-user"><div class="avatar">${escapeHtml(user.avatar)}</div><div><div class="username" data-member="${escapeAttr(name)}">${escapeHtml(name)}</div><div class="user-rank">${escapeHtml(user.rank)}</div><div class="user-posts">${user.posts} posts</div></div></div><div class="post-content"><div class="post-top"><span>#${String(index+1).padStart(3,"0")}</span><span>${escapeHtml(date)}</span></div><div class="post-body">${escapeHtml(body)}</div>${name === "Moth_17" ? `<div class="signature">— sent from somewhere quiet</div>` : ""}<div class="post-actions"><button class="xp-button" data-quote="${escapeAttr(name)}">Quote</button><button class="xp-button" data-copy="${escapeAttr(body)}">Copy text</button></div></div></article>`;
 }
-function renderMembers(){
-  content.innerHTML=header("Community","Member list","People who have left a message on the Shiro Noise board.")+ 
-  `<div class="search-row"><input class="search-input" id="member-search" placeholder="Find a member..."><button class="xp-button" id="member-search-button">Find</button></div><div class="member-grid" id="member-grid">${Object.keys(users).map(userCard).join("")}</div>
-  <div class="footer-line"><span>Showing ${Object.keys(users).length} visible members</span><span>Registration is closed</span></div>`;
+function renderMembers() {
+  const names = Object.keys(users).filter(name => name !== "Guest");
+  content.innerHTML = header("Community", "Member list", "People who have left a message on the Shiro Noise board.") +
+  `<div class="search-row"><input class="search-input" id="member-search" placeholder="Find a member..." aria-label="Find a member"><button class="xp-button" id="member-search-button">Find</button></div><div class="member-grid" id="member-grid">${names.map(userCard).join("")}</div>
+  <div class="footer-line"><span>Showing ${names.length} visible members</span><span>Registration is closed</span></div>`;
 }
-function renderMember(){
-  const name=currentMember,u=users[name];
-  if(!u){navigate("members",null,false);return;}
-  const authored=threads.flatMap(t=>t.posts.filter(p=>p[0]===name).map(p=>({thread:t,post:p}))).sort((a,b)=>Date.parse(b.post[1])-Date.parse(a.post[1]));
-  content.innerHTML=`<div class="crumbs"><button data-view="members">Member list</button> › Profile</div>`+header("Community profile",escapeHtml(name),"Public account information and archived activity.")+
-  `<div class="profile-box"><div class="avatar">${escapeHtml(u.avatar)}</div><div><h2 style="margin:0 0 5px">${escapeHtml(name)}</h2><div class="profile-details">${escapeHtml(u.rank)}<br>Joined: ${escapeHtml(u.joined)}<br>Posts: ${u.posts}<br>${escapeHtml(u.bio)}</div></div></div>
-  <h2>Recent activity</h2><div class="thread-list">${authored.length?authored.slice(0,8).map(x=>`<div class="thread-row"><div class="thread-symbol">▤</div><div><div class="thread-title" data-thread="${x.thread.id}">${escapeHtml(x.thread.title)}</div><div class="thread-meta">${escapeHtml(x.post[1])} · ${escapeHtml(x.post[2].slice(0,100))}</div></div></div>`).join(""):`<div class="empty-state">No public activity found.</div>`}</div>`;
+function renderMember() {
+  const name = currentMember;
+  const user = users[name];
+  if (!user || name === "Guest") { navigate("members", null, false); return; }
+  const authored = threads.flatMap(thread => thread.posts.filter(post => post[0] === name).map(post => ({thread,post}))).sort((a,b) => Date.parse(b.post[1]) - Date.parse(a.post[1]));
+  content.innerHTML = `<div class="crumbs"><button data-view="members">Member list</button> › Profile</div>` + header("Community profile", name, "Public account information and archived activity.") +
+  `<div class="profile-box"><div class="avatar">${escapeHtml(user.avatar)}</div><div><h2 style="margin:0 0 5px">${escapeHtml(name)}</h2><div class="profile-details">${escapeHtml(user.rank)}<br>Joined: ${escapeHtml(user.joined)}<br>Posts: ${user.posts}<br>${escapeHtml(user.bio)}</div></div></div>
+  <h2>Recent activity</h2><div class="thread-list">${authored.length ? authored.slice(0,8).map(item => `<div class="thread-row"><div class="thread-symbol">▤</div><div><div class="thread-title" data-thread="${item.thread.id}">${escapeHtml(item.thread.title)}</div><div class="thread-meta">${escapeHtml(item.post[1])} · ${escapeHtml(item.post[2].slice(0,100))}</div></div></div>`).join("") : `<div class="empty-state">No public activity found.</div>`}</div>`;
 }
-function renderSearch(){
-  content.innerHTML=header("Archive tools","Search archive","Search topic titles, post text, usernames and dates across the visible archive.")+ 
-  `<div class="search-row"><input class="search-input" id="archive-search" placeholder="Try a word, username or date..."><button class="xp-button" id="archive-search-button">Search</button></div><div id="search-results"><div class="empty-state"><b>⌕ Find something</b>Enter a search term to look through the archive.</div></div>`;
+function renderSearch() {
+  content.innerHTML = header("Archive tools", "Search archive", "Search topic titles, post text, usernames and dates across the visible archive.") +
+  `<div class="search-row"><input class="search-input" id="archive-search" placeholder="Try a word, username or date..." aria-label="Search archive"><button class="xp-button" id="archive-search-button">Search</button></div><div id="search-results"><div class="empty-state"><b>⌕ Find something</b>Enter a search term to look through the archive.</div></div>`;
 }
-function renderProfile(){
-  const name="Thorne80",u=users[name];
-  content.innerHTML=header("Personal area","My profile","A local preview of your community account.")+ 
-  `<div class="profile-box"><div class="avatar">${u.avatar}</div><div><h2 style="margin:0 0 5px">${name}</h2><div class="profile-details">${u.rank}<br>Joined: ${u.joined}<br>Posts: ${u.posts}<br>${u.bio}</div></div></div>
-  <div class="notice">You are viewing the public archive as a guest. Account editing and registration are unavailable in this snapshot.</div>`;
+function renderProfile() {
+  const guest = users.Guest;
+  content.innerHTML = header("Visitor area", "Guest profile", "You are viewing the public archive without signing in.") +
+  `<div class="profile-box"><div class="avatar">${escapeHtml(guest.avatar)}</div><div><h2 style="margin:0 0 5px">Guest</h2><div class="profile-details">${escapeHtml(guest.rank)}<br>Account: not signed in<br>Posts made here: ${guest.posts}<br>${escapeHtml(guest.bio)}</div></div></div>
+  <div class="notice">This archive preview does not include account registration or sign-in. Your visit is not associated with any forum member.</div>`;
 }
-function renderInbox(){
-  content.innerHTML=header("Personal area","Private messages","Your local message center.")+ 
-  `<div class="empty-state"><b>✉ No messages</b>You don't have any private messages in this browser session.</div><div class="notice">The message system is part of the original board interface. Incoming messages are disabled in this archive.</div>`;
+function renderInbox() {
+  content.innerHTML = header("Visitor area", "Private messages", "Private messages belong to registered accounts.") +
+  `<div class="empty-state"><b>✉ No messages</b>You are browsing as Guest, so there is no private inbox attached to this visit.</div><div class="notice">Sign-in and private messaging are not available in this static archive preview.</div>`;
 }
-function renderAbout(){
-  content.innerHTML=header("Information","About Shiro Noise","A community board first opened in 2001.")+ 
-  `<div class="welcome-panel"><h2 style="margin:0">Shiro Noise</h2><p>Small conversations, old links, recordings, web experiments. The board was built for people who liked to leave a little piece of the day somewhere.</p></div>
-  <h2>Archive notes</h2><table class="board-table"><tbody><tr><td><b>Board opened</b></td><td>January 2001</td></tr><tr><td><b>Current archive date</b></td><td>May 2003</td></tr><tr><td><b>Board software</b></td><td>SN Board 1.4</td></tr><tr><td><b>Last rebuild</b></td><td>September 2002</td></tr><tr><td><b>Maintainer</b></td><td>E.Vance2003</td></tr></tbody></table>
+function renderAbout() {
+  content.innerHTML = header("Information", "About Shiro Noise", "A community board first opened in 2001.") +
+  `<div class="welcome-panel"><h2>Shiro Noise</h2><p>Small conversations, old links, recordings, web experiments. The board was built for people who liked to leave a little piece of the day somewhere.</p></div>
+  <h2>Archive notes</h2><div class="table-wrap"><table class="board-table"><tbody><tr><td><b>Board opened</b></td><td>January 2001</td></tr><tr><td><b>Current archive date</b></td><td>May 2003</td></tr><tr><td><b>Board software</b></td><td>SN Board 1.4</td></tr><tr><td><b>Last rebuild</b></td><td>September 2002</td></tr><tr><td><b>Maintainer</b></td><td>E.Vance2003</td></tr></tbody></table></div>
   <h2>A note from the admin</h2><p class="lead">Please don't repost private emails, don't delete old attachments, and don't assume a missing page was removed on purpose.</p>
-  <div class="footer-line"><span>SN Board 1.4.2</span><span id="version-trigger" style="cursor:pointer">© 2001–2003</span></div>`;
+  <div class="footer-line"><span>SN Board 1.4.2</span><button class="small-link" id="version-trigger">© 2001–2003</button></div>`;
 }
-function render(){
-  const names={boards:"My Forums",board:boardById(currentBoard)?.name||"Forum",thread:"Discussion",members:"Member list",member:"Member profile",search:"Search archive",profile:"My profile",inbox:"Messages",about:"Read me"};
-  title.textContent="Shiro Noise — "+(names[currentView]||"Community");
-  address.textContent="http://shironoise.net/community/";
-  setStatus(currentView==="thread"?"Viewing archived topic":"Done");
-  if(currentView==="boards")renderBoards();
-  if(currentView==="board")renderBoard();
-  if(currentView==="thread")renderThread();
-  if(currentView==="members")renderMembers();
-  if(currentView==="member")renderMember();
-  if(currentView==="search")renderSearch();
-  if(currentView==="profile")renderProfile();
-  if(currentView==="inbox")renderInbox();
-  if(currentView==="about")renderAbout();
-  document.querySelectorAll(".side-link").forEach(b=>b.classList.toggle("active",b.dataset.view===currentView || (currentView==="board"&&b.dataset.view==="boards")));
+function render() {
+  const names = {boards:"Community Board",board:boardById(currentBoard)?.name || "Forum",thread:"Discussion",members:"Member list",member:"Member profile",search:"Search archive",profile:"Guest profile",inbox:"Private messages",about:"Read me"};
+  title.textContent = "Shiro Noise — " + (names[currentView] || "Community");
+  address.textContent = "http://shironoise.net/community/";
+  setStatus(currentView === "thread" ? "Viewing archived topic" : currentView === "search" ? "Searching public archive" : "Browsing as Guest");
+  if (currentView === "boards") renderBoards();
+  else if (currentView === "board") renderBoard();
+  else if (currentView === "thread") renderThread();
+  else if (currentView === "members") renderMembers();
+  else if (currentView === "member") renderMember();
+  else if (currentView === "search") renderSearch();
+  else if (currentView === "profile") renderProfile();
+  else if (currentView === "inbox") renderInbox();
+  else if (currentView === "about") renderAbout();
+  document.querySelectorAll(".side-link").forEach(button => button.classList.toggle("active", button.dataset.view === currentView || (currentView === "board" && button.dataset.view === "boards")));
 }
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function escapeAttr(s){return escapeHtml(s).replace(/`/g,"&#96;");}
-function doSearch(){
-  const q=document.getElementById("archive-search").value.trim().toLowerCase();
-  const out=document.getElementById("search-results");
-  if(!q){out.innerHTML='<div class="notice">Please enter a search term.</div>';return;}
-  const matches=threads.filter(t=>t.title.toLowerCase().includes(q)||t.author.toLowerCase().includes(q)||t.date.toLowerCase().includes(q)||t.posts.some(p=>p.join(" ").toLowerCase().includes(q)));
-  out.innerHTML=matches.length?`<div class="panel-heading"><h2>Results</h2><span class="small-link">${matches.length} topic(s) found</span></div><div class="thread-list">${matches.map(threadRow).join("")}</div>`:`<div class="empty-state"><b>No matches</b>No topics matched “${escapeHtml(q)}”.</div>`;
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
-content.addEventListener("click",e=>{
-  const board=e.target.closest("[data-board]");if(board){navigate("board",board.dataset.board);return;}
-  const thread=e.target.closest("[data-thread]");if(thread){navigate("thread",thread.dataset.thread);return;}
-  const member=e.target.closest("[data-member]");if(member){navigate("member",member.dataset.member);return;}
-  const view=e.target.closest("[data-view]");if(view){navigate(view.dataset.view);return;}
-  const quote=e.target.closest("[data-quote]");if(quote){const box=document.getElementById("reply-text");if(box){box.value=`[quote=${quote.dataset.quote}]\n\n[/quote]\n`;box.focus();}return;}
-  const copy=e.target.closest("[data-copy]");if(copy){navigator.clipboard?.writeText(copy.dataset.copy).then(()=>toast("Post copied."),()=>toast("Clipboard unavailable."));return;}
-  if(e.target.id==="send-reply"){
-    const box=document.getElementById("reply-text"),value=box.value.trim();
-    if(!value){toast("Write something first.");return;}
-    const id=e.target.dataset.id;
-    localReplies[id]=localReplies[id]||[];
-    localReplies[id].push(["LocalGuest","May 2003",value]);
-    users.LocalGuest={rank:"Guest",posts:1,avatar:"Y",joined:"May 2003",bio:"Local preview account."};
-    localStorage.setItem("sn_replies",JSON.stringify(localReplies));
-    renderThread();toast("Reply saved in this browser.");
+function escapeAttr(value) { return escapeHtml(value).replace(/`/g,"&#96;"); }
+function doSearch() {
+  const input = document.getElementById("archive-search");
+  const out = document.getElementById("search-results");
+  if (!input || !out) return;
+  const query = input.value.trim().toLowerCase();
+  if (!query) { out.innerHTML = '<div class="notice">Please enter a search term.</div>'; return; }
+  const matches = threads.filter(thread => thread.title.toLowerCase().includes(query) || thread.author.toLowerCase().includes(query) || thread.date.toLowerCase().includes(query) || thread.posts.some(post => post.join(" ").toLowerCase().includes(query)));
+  out.innerHTML = matches.length ? `<div class="panel-heading"><h2>Results</h2><span class="small-link">${matches.length} topic(s) found</span></div><div class="thread-list">${matches.map(threadRow).join("")}</div>` : `<div class="empty-state"><b>No matches</b>No topics matched “${escapeHtml(query)}”.</div>`;
+}
+function copyText(value) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(value).then(() => toast("Post copied to clipboard."), () => fallbackCopy(value));
+  } else fallbackCopy(value);
+}
+function fallbackCopy(value) {
+  const temporary = document.createElement("textarea");
+  temporary.value = value;
+  temporary.setAttribute("readonly", "");
+  temporary.style.position = "fixed";
+  temporary.style.opacity = "0";
+  document.body.appendChild(temporary);
+  temporary.select();
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch { copied = false; }
+  temporary.remove();
+  toast(copied ? "Post copied to clipboard." : "Clipboard access is unavailable in this browser.");
+}
+function saveReply(button) {
+  const box = document.getElementById("reply-text");
+  const value = box?.value.trim();
+  if (!value) { toast("Write something before posting."); return; }
+  const id = button.dataset.id;
+  localReplies[id] = localReplies[id] || [];
+  localReplies[id].push(["Guest", "May 2003", value]);
+  try { localStorage.setItem("sn_replies", JSON.stringify(localReplies)); }
+  catch { localReplies[id].pop(); toast("Your browser could not save this reply."); return; }
+  users.Guest.posts += 1;
+  renderThread();
+  toast("Reply saved locally as Guest.");
+}
+function updateMemberSearch() {
+  const query = (document.getElementById("member-search")?.value || "").trim().toLowerCase();
+  document.querySelectorAll("#member-grid .member-card").forEach(card => { card.hidden = !card.textContent.toLowerCase().includes(query); });
+}
+function toggleWindow(action) {
+  if (action === "minimize") mainWindow.classList.add("is-minimized");
+  if (action === "maximize") mainWindow.classList.toggle("is-maximized");
+  if (action === "restore") mainWindow.classList.remove("is-minimized", "is-closed");
+  if (action === "close") { mainWindow.classList.add("is-closed"); startMenu.hidden = true; }
+}
+
+document.addEventListener("click", event => {
+  const target = event.target;
+  const action = target.closest("[data-action]");
+  if (action) {
+    const type = action.dataset.action;
+    if (type === "back") goBack();
+    else if (type === "home") navigate("boards");
+    else if (["minimize", "maximize", "close", "restore"].includes(type)) toggleWindow(type);
+    else if (type === "start-menu") startMenu.hidden = !startMenu.hidden;
+    return;
   }
-  if(e.target.id==="archive-search-button")doSearch();
-  if(e.target.id==="member-search-button"){
-    const q=document.getElementById("member-search").value.toLowerCase();
-    document.querySelectorAll("#member-grid .member-card").forEach(card=>card.style.display=card.textContent.toLowerCase().includes(q)?"flex":"none");
+  const view = target.closest("[data-view]");
+  if (view) { navigate(view.dataset.view); return; }
+  const board = target.closest("[data-board]");
+  if (board) { navigate("board", board.dataset.board); return; }
+  const thread = target.closest("[data-thread]");
+  if (thread) { navigate("thread", thread.dataset.thread); return; }
+  const member = target.closest("[data-member]");
+  if (member) { navigate("member", member.dataset.member); return; }
+  const quote = target.closest("[data-quote]");
+  if (quote) {
+    const box = document.getElementById("reply-text");
+    if (box) { box.value = `[quote=${quote.dataset.quote}]\n\n[/quote]\n` + box.value; box.focus(); }
+    else toast("Open a topic's reply box to quote a member.");
+    return;
   }
-  if(e.target.id==="version-trigger")toast("SN Board 1.4.2 · archive build 05/2003");
+  const copy = target.closest("[data-copy]");
+  if (copy) { copyText(copy.dataset.copy); return; }
+  if (target.id === "send-reply") { saveReply(target); return; }
+  if (target.id === "archive-search-button") { doSearch(); return; }
+  if (target.id === "member-search-button") { updateMemberSearch(); return; }
+  if (target.id === "version-trigger") { toast("SN Board 1.4.2 · archive build 05/2003"); return; }
+  if (!target.closest(".start-menu") && !target.closest(".start-button")) startMenu.hidden = true;
 });
-content.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="archive-search")doSearch();if(e.key==="Enter"&&e.target.id==="member-search")document.getElementById("member-search-button").click();});
-document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>navigate(el.dataset.view)));
-backButton.addEventListener("click",goBack);
-document.getElementById("home-button").addEventListener("click",()=>navigate("boards"));
-document.querySelector(".start-button").addEventListener("click",()=>toast("Shiro Noise is already open."));
-document.querySelectorAll(".window-controls button").forEach((b,i)=>b.addEventListener("click",()=>toast(["Minimize is decorative in this archive.","Window is already maximized.","This window cannot be closed."][i])));
-function updateClock(){const d=new Date();document.getElementById("clock").textContent=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
-updateClock();setInterval(updateClock,30000);render();
+document.addEventListener("input", event => { if (event.target.id === "member-search") updateMemberSearch(); });
+document.addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.target.id === "archive-search") doSearch();
+  if (event.key === "Enter" && event.target.id === "member-search") updateMemberSearch();
+  if (event.key === "Escape") startMenu.hidden = true;
+});
+backButton.disabled = true;
+render();
